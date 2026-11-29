@@ -1,0 +1,286 @@
+{
+  "info": {
+    "_postman_id": "248d4c3c-54b9-4133-9088-df702c752a66",
+    "name": "CryptoBotMonitor API Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60282980",
+    "_collection_link": "https://go.postman.co/collection/60282980-248d4c3c-54b9-4133-9088-df702c752a66?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "GET - Pobieranie listy kryptowalut",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Kod odpowiedzi HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Odpowiedź w formacie JSON\", function () {\r\n    pm.response.to.be.json;\r\n});\r\n\r\npm.test(\"Lista zawiera 20 kryptowalut\", function () {\r\n    const data = pm.response.json();\r\n    pm.expect(data).to.be.an(\"array\");\r\n    pm.expect(data.length).to.eql(20);\r\n});\r\n\r\npm.test(\"Poprawna struktura danych kryptowalut\", function () {\r\n    const data = pm.response.json();\r\n\r\n    data.forEach(function (coin) {\r\n        pm.expect(coin.id).to.be.a(\"string\");\r\n        pm.expect(coin.name).to.be.a(\"string\");\r\n        pm.expect(coin.symbol).to.be.a(\"string\");\r\n        pm.expect(coin.current_price).to.be.a(\"number\");\r\n        pm.expect(coin.current_price).to.be.above(0);\r\n    });\r\n});\r\n"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1",
+          "protocol": "https",
+          "host": [
+            "api",
+            "coingecko",
+            "com"
+          ],
+          "path": [
+            "api",
+            "v3",
+            "coins",
+            "markets"
+          ],
+          "query": [
+            {
+              "key": "vs_currency",
+              "value": "usd"
+            },
+            {
+              "key": "order",
+              "value": "market_cap_desc"
+            },
+            {
+              "key": "per_page",
+              "value": "20"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET - Pobieranie danych Bitcoin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Kod odpowiedzi HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Odpowiedź w formacie JSON\", function () {\r\n    pm.response.to.be.json;\r\n});\r\n\r\npm.test(\"Zwrócono jedną kryptowalutę\", function () {\r\n    const data = pm.response.json();\r\n    pm.expect(data).to.be.an(\"array\");\r\n    pm.expect(data.length).to.eql(1);\r\n});\r\n\r\npm.test(\"Poprawne dane Bitcoin\", function () {\r\n    const coin = pm.response.json()[0];\r\n    pm.expect(coin.id).to.eql(\"bitcoin\");\r\n    pm.expect(coin.symbol).to.eql(\"btc\");\r\n    pm.expect(coin.name).to.eql(\"Bitcoin\");\r\n});\r\n\r\npm.test(\"Poprawna wartość ceny Bitcoin\", function () {\r\n    const coin = pm.response.json()[0];\r\n    pm.expect(coin.current_price).to.be.a(\"number\");\r\n    pm.expect(coin.current_price).to.be.above(0);\r\n});\r\n"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin",
+          "protocol": "https",
+          "host": [
+            "api",
+            "coingecko",
+            "com"
+          ],
+          "path": [
+            "api",
+            "v3",
+            "coins",
+            "markets"
+          ],
+          "query": [
+            {
+              "key": "vs_currency",
+              "value": "usd"
+            },
+            {
+              "key": "ids",
+              "value": "bitcoin"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET - Pobieranie danych kilku kryptowalut",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Kod odpowiedzi HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Odpowiedź w formacie JSON\", function () {\r\n    pm.response.to.be.json;\r\n});\r\n\r\npm.test(\"Zwrócono trzy kryptowaluty\", function () {\r\n    const data = pm.response.json();\r\n    pm.expect(data).to.be.an(\"array\");\r\n    pm.expect(data.length).to.eql(3);\r\n});\r\n\r\npm.test(\"Zgodność identyfikatorów kryptowalut\", function () {\r\n    const data = pm.response.json();\r\n    const ids = data.map(coin => coin.id);\r\n\r\n    pm.expect(ids).to.have.members([\r\n        \"bitcoin\",\r\n        \"ethereum\",\r\n        \"solana\"\r\n    ]);\r\n});\r\n\r\npm.test(\"Poprawne wartości cen kryptowalut\", function () {\r\n    const data = pm.response.json();\r\n\r\n    data.forEach(function (coin) {\r\n        pm.expect(coin.current_price).to.be.a(\"number\");\r\n        pm.expect(coin.current_price).to.be.above(0);\r\n    });\r\n});\r\n"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana",
+          "protocol": "https",
+          "host": [
+            "api",
+            "coingecko",
+            "com"
+          ],
+          "path": [
+            "api",
+            "v3",
+            "coins",
+            "markets"
+          ],
+          "query": [
+            {
+              "key": "vs_currency",
+              "value": "usd"
+            },
+            {
+              "key": "ids",
+              "value": "bitcoin,ethereum,solana"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET - Historia cen Bitcoin - 7 dni",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Kod odpowiedzi HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Odpowiedź w formacie JSON\", function () {\r\n    pm.response.to.be.json;\r\n});\r\n\r\npm.test(\"Dostępność danych historycznych\", function () {\r\n    const data = pm.response.json();\r\n\r\n    pm.expect(data.prices).to.be.an(\"array\");\r\n    pm.expect(data.prices.length).to.be.above(0);\r\n});\r\n\r\npm.test(\"Poprawna struktura danych wykresu\", function () {\r\n    const data = pm.response.json();\r\n\r\n    data.prices.forEach(function (point) {\r\n        pm.expect(point).to.be.an(\"array\");\r\n        pm.expect(point.length).to.eql(2);\r\n        pm.expect(point[0]).to.be.a(\"number\");\r\n        pm.expect(point[1]).to.be.a(\"number\");\r\n        pm.expect(point[1]).to.be.above(0);\r\n    });\r\n});\r\n\r\npm.test(\"Chronologiczna kolejność danych\", function () {\r\n    const prices = pm.response.json().prices;\r\n\r\n    for (let i = 1; i < prices.length; i++) {\r\n        pm.expect(prices[i][0]).to.be.above(prices[i - 1][0]);\r\n    }\r\n});\r\n"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=7",
+          "protocol": "https",
+          "host": [
+            "api",
+            "coingecko",
+            "com"
+          ],
+          "path": [
+            "api",
+            "v3",
+            "coins",
+            "bitcoin",
+            "market_chart"
+          ],
+          "query": [
+            {
+              "key": "vs_currency",
+              "value": "usd"
+            },
+            {
+              "key": "days",
+              "value": "7"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET - Historia cen Bitcoin - 30 dni",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Kod odpowiedzi HTTP 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Odpowiedź w formacie JSON\", function () {\r\n    pm.response.to.be.json;\r\n});\r\n\r\npm.test(\"Dostępność danych historycznych\", function () {\r\n    const data = pm.response.json();\r\n\r\n    pm.expect(data.prices).to.be.an(\"array\");\r\n    pm.expect(data.prices.length).to.be.above(0);\r\n});\r\n\r\npm.test(\"Poprawna struktura danych wykresu\", function () {\r\n    const data = pm.response.json();\r\n\r\n    data.prices.forEach(function (point) {\r\n        pm.expect(point).to.be.an(\"array\");\r\n        pm.expect(point.length).to.eql(2);\r\n        pm.expect(point[0]).to.be.a(\"number\");\r\n        pm.expect(point[1]).to.be.a(\"number\");\r\n        pm.expect(point[1]).to.be.above(0);\r\n    });\r\n});\r\n\r\npm.test(\"Chronologiczna kolejność danych\", function () {\r\n    const prices = pm.response.json().prices;\r\n\r\n    for (let i = 1; i < prices.length; i++) {\r\n        pm.expect(prices[i][0]).to.be.above(prices[i - 1][0]);\r\n    }\r\n});\r\n"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=30",
+          "protocol": "https",
+          "host": [
+            "api",
+            "coingecko",
+            "com"
+          ],
+          "path": [
+            "api",
+            "v3",
+            "coins",
+            "bitcoin",
+            "market_chart"
+          ],
+          "query": [
+            {
+              "key": "vs_currency",
+              "value": "usd"
+            },
+            {
+              "key": "days",
+              "value": "30"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "GET - Nieprawidłowy identyfikator kryptowaluty",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Kod odpowiedzi HTTP 404\", function () {\r\n    pm.response.to.have.status(404);\r\n});\r\n\r\npm.test(\"Odpowiedź w formacie JSON\", function () {\r\n    pm.response.to.be.json;\r\n});\r\n\r\npm.test(\"Brak danych historycznych dla nieistniejącej kryptowaluty\", function () {\r\n    const data = pm.response.json();\r\n    pm.expect(data).to.not.have.property(\"prices\");\r\n});\r\n"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://api.coingecko.com/api/v3/coins/nonexistent-crypto-test/market_chart?vs_currency=usd&days=7",
+          "protocol": "https",
+          "host": [
+            "api",
+            "coingecko",
+            "com"
+          ],
+          "path": [
+            "api",
+            "v3",
+            "coins",
+            "nonexistent-crypto-test",
+            "market_chart"
+          ],
+          "query": [
+            {
+              "key": "vs_currency",
+              "value": "usd"
+            },
+            {
+              "key": "days",
+              "value": "7"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
