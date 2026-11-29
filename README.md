@@ -38,7 +38,11 @@ Poniższe zrzuty przedstawiają aplikację w trakcie końcowych etapów rozwoju.
 | Firebase Authentication | Zarządzanie kontami |
 | Cloud Firestore | Przechowywanie alertów i ulubionych kryptowalut |
 | WorkManager | Okresowe sprawdzanie warunków alertów |
-| JUnit, MockWebServer, Firebase Emulator Suite | Testowanie aplikacji |
+| JUnit | Testy jednostkowe |
+| MockWebServer | Testy komunikacji z API i repozytorium |
+| Firebase Emulator Suite | Testy integracyjne i reguły bezpieczeństwa |
+| Jetpack Compose UI Test | Automatyczne testy interfejsu użytkownika |
+| Postman | Testowanie zewnętrznego API |
 
 ## Architektura
 
@@ -89,13 +93,19 @@ Bot korzysta z parsera komend tekstowych; nie jest modelem generatywnej sztuczne
 
 ## Monitorowanie i bezpieczeństwo
 
-WorkManager planuje okresowe sprawdzanie cen w interwale 15 minut. Po spełnieniu warunku alertu aplikacja podejmuje próbę wysłania powiadomienia; po udanym wysłaniu alert zostaje oznaczony jako wykonany. Możliwe jest także ręczne uruchomienie sprawdzania.
+WorkManager planuje okresowe sprawdzanie cen w interwale 15 minut. Po spełnieniu warunku alertu aplikacja podejmuje próbę wygenerowania powiadomienia. Po pomyślnym wykonaniu tej operacji alert zostaje oznaczony jako wykonany. Możliwe jest także ręczne uruchomienie sprawdzania.
 
-Dane użytkowników chronią reguły Firestore ograniczające dostęp do własnych dokumentów i sprawdzające poprawność zapisywanych danych. Aplikacja wykorzystuje pamięć podręczną cen (60 sekund) i wykresów (5 minut) oraz czasową blokadę kolejnych zapytań po odpowiedzi HTTP 429.
+Dane użytkowników chronią reguły Firestore ograniczające dostęp do własnych dokumentów i sprawdzające poprawność zapisywanych danych.
+
+Aplikacja wykorzystuje pamięć podręczną danych rynkowych oraz historycznych. Czas ważności danych rynkowych wynosi 60 sekund, natomiast danych historycznych 300 sekund. Zastosowano również mechanizm czasowej blokady kolejnych zapytań po otrzymaniu odpowiedzi HTTP 429.
 
 ## Testowanie
 
-W trakcie rozwoju uzyskano następujące wyniki w osobnych uruchomieniach testów:
+W trakcie rozwoju aplikacji przeprowadzono testy jednostkowe, integracyjne, instrumentalne, testy interfejsu użytkownika, testy reguł bezpieczeństwa Cloud Firestore oraz testy zewnętrznego API w narzędziu Postman.
+
+### Wyniki testów
+
+Poniższa tabela przedstawia wyniki uzyskane podczas osobnych uruchomień poszczególnych zestawów testów.
 
 | Zakres | Wynik |
 | --- | ---: |
@@ -105,10 +115,70 @@ W trakcie rozwoju uzyskano następujące wyniki w osobnych uruchomieniach testó
 | CoinGecko API – MockWebServer | 20/20 |
 | CoinRepository – cache i błędy HTTP | 30/30 |
 | Połączenie z emulatorami Firebase (Android) | 2/2 |
+| Standardowy test instrumentalny | 1/1 |
 | Reguły bezpieczeństwa Firestore | 30/30 |
-| **Razem** | **453/453** |
+| Automatyczne testy UI – Jetpack Compose | 4/4 |
+| **Razem – testy projektu** | **458/458** |
+| Sprawdzenia odpowiedzi API – Postman | 27/27 |
+| **Łącznie** | **485/485** |
 
-Ostatni udokumentowany wspólny przebieg testów JVM: **421/421**, 27.11.2026. Testy Android oraz reguł Firestore uruchamiano osobno. Wykonano również końcowe testowanie ręczne aplikacji. Wyniki nie oznaczają pełnego pokrycia kodu.
+Ostatni udokumentowany wspólny przebieg testów JVM zakończył się wynikiem 421/421 w dniu 27.11.2026. Testy Android, reguł bezpieczeństwa Firestore oraz testy API w Postman uruchamiano osobno.
+
+Wykonano również końcowe testowanie ręczne aplikacji. Przedstawione wyniki nie oznaczają pełnego pokrycia kodu.
+
+### Automatyczne testy interfejsu użytkownika
+
+Testy interfejsu użytkownika wykonano 29.11.2026 z wykorzystaniem Jetpack Compose UI Test na emulatorze Android API 36.1.
+
+| Nazwa testu | Zakres | Wynik |
+| --- | --- | --- |
+| `loginScreen_isDisplayed` | Wyświetlanie elementów ekranu logowania | PASS |
+| `loginScreen_enterCredentials` | Wprowadzanie adresu e-mail i hasła | PASS |
+| `loginScreen_registerButtonClick` | Wywołanie funkcji przejścia do rejestracji | PASS |
+| `registerScreen_isDisplayed` | Wyświetlanie elementów ekranu rejestracji | PASS |
+| **Razem** | | **4/4** |
+
+Podczas testowania wykorzystano testową implementację repozytorium uwierzytelniania. Pozwoliło to sprawdzić działanie interfejsu bez konieczności tworzenia rzeczywistych kont użytkowników w Firebase.
+
+Kod testów znajduje się w pliku:
+
+[LoginScreenTest.kt](app/src/androidTest/java/com/example/cryptobotmonitor/ui/LoginScreenTest.kt)
+
+### Testowanie API w Postman
+
+W celu sprawdzenia komunikacji z zewnętrznym źródłem danych przygotowano kolekcję `CryptoBotMonitor API Tests`, zawierającą 6 zapytań HTTP GET oraz 27 automatycznych sprawdzeń odpowiedzi CoinGecko API.
+
+Sprawdzono kody odpowiedzi HTTP, format JSON, strukturę danych, identyfikatory kryptowalut, wartości cen oraz chronologiczną kolejność danych historycznych.
+
+| Scenariusz | Kod HTTP | Wynik |
+| --- | ---: | ---: |
+| Pobieranie listy kryptowalut | 200 | 4/4 |
+| Pobieranie danych Bitcoin | 200 | 5/5 |
+| Pobieranie danych kilku kryptowalut | 200 | 5/5 |
+| Historia cen Bitcoin – 7 dni | 200 | 5/5 |
+| Historia cen Bitcoin – 30 dni | 200 | 5/5 |
+| Nieprawidłowy identyfikator kryptowaluty | 404 | 3/3 |
+| **Razem** | | **27/27** |
+
+Podczas pierwszego wspólnego uruchomienia kolekcji uzyskano wynik 26/27. Ostatnie zapytanie zwróciło kod HTTP 429 zamiast oczekiwanego kodu HTTP 404 z powodu ograniczenia liczby zapytań przez dostawcę API.
+
+Po zwiększeniu odstępu pomiędzy zapytaniami z 2 do 10 sekund ponownie uruchomiono całą kolekcję. Wszystkie sprawdzenia zakończyły się wynikiem pozytywnym.
+
+Wyniki końcowego uruchomienia kolekcji z dnia 29.11.2026:
+
+| Parametr | Wynik |
+| --- | --- |
+| Liczba zapytań HTTP | 6 |
+| Liczba automatycznych sprawdzeń | 27 |
+| Zaliczone | 27 |
+| Niezaliczone | 0 |
+| Pominięte | 0 |
+| Czas wykonania | 1 min 2 s |
+| Średni czas odpowiedzi API | 174 ms |
+
+Otrzymanie odpowiedzi HTTP 429 podczas pierwszego uruchomienia potwierdziło występowanie ograniczeń zewnętrznego API. Jest to dodatkowe uzasadnienie zastosowania pamięci podręcznej i mechanizmu czasowego wstrzymywania zapytań w aplikacji.
+
+[Kolekcja testów Postman](postman/CryptoBotMonitor.postman_collection.json)
 
 <details>
 <summary>Raporty z testów</summary>
@@ -121,20 +191,58 @@ Ostatni udokumentowany wspólny przebieg testów JVM: **421/421**, 27.11.2026. T
 
 ## Uruchomienie projektu
 
-Wymagania: Android Studio, JDK 17 lub nowszy zgodny z Gradle (podczas rozwoju używano JDK 21), Android SDK 36 oraz urządzenie lub emulator z Androidem 8.0 (API 26) lub nowszym.
+### Wymagania
 
-1. Sklonuj repozytorium i otwórz projekt w Android Studio.
-2. Skonfiguruj projekt Firebase: Authentication (Email/Password) i Cloud Firestore. Dodaj właściwy plik `google-services.json` do katalogu `app/`, zgodny z identyfikatorem aplikacji `com.example.cryptobotmonitor`, oraz wdroż reguły z `firestore.rules` do własnego projektu Firebase.
-3. Zsynchronizuj Gradle i uruchom konfigurację `app` na urządzeniu lub emulatorze.
+- Android Studio.
+- JDK zgodny z wykorzystywaną wersją Gradle i Android Gradle Plugin (podczas rozwoju używano JDK 21).
+- Android SDK 36.
+- Urządzenie lub emulator z Androidem 8.0 (API 26) lub nowszym.
+- Projekt Firebase z usługami Authentication oraz Cloud Firestore.
+- Firebase CLI i Node.js do uruchomienia testów emulatorów Firebase.
+- Postman do testowania zewnętrznego API.
 
-Budowanie i testy JVM w PowerShell:
+### Konfiguracja aplikacji
+
+1. Sklonuj repozytorium:
+
+```powershell
+git clone https://github.com/Smiian53696/CryptoBotMonitor.git
+cd CryptoBotMonitor
+```
+
+2. Otwórz projekt w Android Studio.
+
+3. Skonfiguruj projekt Firebase: Authentication (Email/Password) i Cloud Firestore.
+
+4. Dodaj właściwy plik `google-services.json` do katalogu `app/`, zgodny z identyfikatorem aplikacji `com.example.cryptobotmonitor`.
+
+5. Wdróż reguły z pliku `firestore.rules` do własnego projektu Firebase.
+
+6. Zsynchronizuj Gradle i uruchom konfigurację `app` na urządzeniu lub emulatorze.
+
+### Budowanie aplikacji
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
+```
+
+### Testy jednostkowe i integracyjne JVM
+
+```powershell
 .\gradlew.bat :app:testDebugUnitTest
 ```
 
-Testy połączenia z Firebase wymagają uruchomienia lokalnego Firebase Emulator Suite (Firebase CLI) oraz emulatora Android:
+Raport HTML:
+
+```powershell
+start app\build\reports\tests\testDebugUnitTest\index.html
+```
+
+### Testy integracyjne Firebase
+
+Testy połączenia z Firebase wymagają uruchomienia lokalnego Firebase Emulator Suite oraz emulatora Android.
+
+W pierwszym terminalu:
 
 ```powershell
 firebase emulators:start --only auth,firestore --project demo-cryptobotmonitor
@@ -146,13 +254,52 @@ W osobnym terminalu:
 .\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.example.cryptobotmonitor.integration.firebase.FirebaseConnectionTest"
 ```
 
+### Testy reguł bezpieczeństwa Firestore
+
+Przy uruchomionym emulatorze Firestore wykonaj:
+
+```powershell
+cd firestore-tests
+npm ci
+npm test
+cd ..
+```
+
+### Automatyczne testy UI
+
+Uruchom emulator Android, a następnie wykonaj:
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.example.cryptobotmonitor.ui.LoginScreenTest"
+```
+
+Raport testów instrumentalnych:
+
+```powershell
+start app\build\reports\androidTests\connected\debug\index.html
+```
+
+### Testowanie API w Postman
+
+1. Otwórz Postman.
+2. Wybierz opcję `Import`.
+3. Zaimportuj plik `postman/CryptoBotMonitor.postman_collection.json`.
+4. Wybierz kolekcję `CryptoBotMonitor API Tests`.
+5. Uruchom kolekcję za pomocą Collection Runner.
+6. Ustaw liczbę iteracji na 1 oraz odstęp pomiędzy zapytaniami na 10000 ms.
+7. Sprawdź wyniki automatycznych testów.
+
+Zastosowanie odstępu pomiędzy zapytaniami ogranicza ryzyko otrzymania odpowiedzi HTTP 429. Wyniki zależą od aktualnej dostępności oraz limitów CoinGecko API.
+
 ## Ograniczenia
 
 - Dane zależą od dostępności i limitów CoinGecko API. W przypadku ograniczenia zapytań niektóre ekrany mogą wyświetlać dane z pamięci podręcznej.
 - Android decyduje o rzeczywistym czasie uruchomienia zadań WorkManager. Interwał 15 minut nie gwarantuje dokładnego czasu dostarczenia powiadomienia.
-- Dostarczenie powiadomień zależy od uprawnień, ustawień systemu i dostępności sieci.
+- Krótkotrwałe zmiany cen występujące pomiędzy kolejnymi kontrolami mogą nie zostać wykryte.
+- Dostarczenie powiadomień zależy od uprawnień, ustawień systemu oraz dostępności danych rynkowych.
+- Bot wykorzystuje wcześniej zdefiniowane komendy tekstowe.
 - Aplikacja ma charakter informacyjny i nie umożliwia handlu kryptowalutami.
 
 ## Autor
 
-Danylo Smiian – projekt inżynierski, Informatyka, Uniwersytet Dolnośląski Ideis DSW
+Danylo Smiian – projekt inżynierski, Informatyka, Uniwersytet DSW Ideis we Wrocławiu.
