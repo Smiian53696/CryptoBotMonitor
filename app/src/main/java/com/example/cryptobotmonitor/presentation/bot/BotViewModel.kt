@@ -436,22 +436,29 @@ class BotViewModel(
 
         return try {
 
-            // Sprawdzenie czy kryptowaluta istnieje
+            // Sprawdzenie, czy kryptowaluta istnieje
             val coin = findCoin(coinId)
                 ?: return "Nie znaleziono kryptowaluty: $coinId"
 
             // Dodanie alertu do Firestore
-            val success = alertRepository.addAlertSuspend(
-                coinId = coin.id,
-                coinName = coin.name,
-                targetPrice = price,
-                condition = condition
-            )
+            val success = try {
+                alertRepository.addAlertSuspend(
+                    coinId = coin.id,
+                    coinName = coin.name,
+                    targetPrice = price,
+                    condition = condition
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return "Nie udało się zapisać alertu. Sprawdź połączenie i spróbuj ponownie."
+            }
 
+            // Informacja o wyniku dodawania alertu
             if (success) {
                 "Dodano alert dla ${coin.name} na cenę $conditionText $price USD."
             } else {
-                "Nie udało się dodać alertu. Sprawdź, czy jesteś zalogowany."
+                "Aby dodać alert, zaloguj się."
             }
 
         } catch (e: kotlinx.coroutines.CancellationException) {
