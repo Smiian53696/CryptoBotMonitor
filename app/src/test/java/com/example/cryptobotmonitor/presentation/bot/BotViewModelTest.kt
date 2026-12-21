@@ -786,7 +786,7 @@ class BotViewModelTest {
             )
 
             assertEquals(
-                "Nie udało się dodać alertu. Błąd zapisu",
+                "Nie udało się zapisać alertu. Sprawdź połączenie i spróbuj ponownie.",
                 answer
             )
 

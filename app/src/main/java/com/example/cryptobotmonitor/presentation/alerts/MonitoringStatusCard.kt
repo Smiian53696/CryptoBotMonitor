@@ -160,7 +160,7 @@ fun MonitoringStatusCard(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Planowany interwał: 15 minut",
+            text = "Planowany interwał: 15 min",
             color = CryptoTextPrimary,
             style = MaterialTheme.typography.bodyMedium
         )
